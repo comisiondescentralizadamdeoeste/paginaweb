@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comisión Descentralizada · Montevideo Este</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --navy: #1B2A6B;
+      --magenta: #C2185B;
+      --sky: #29ABE2;
+      --orange: #F7941D;
+      --yellow: #FDD835;
+      --green: #4CAF50;
+      --violet: #7B1FA2;
+      --teal: #00ACC1;
+      --light: #F7F9FF;
+      --border: #E8EAF0;
+      --text: #4A5568;
+      --muted: #6B7280;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Source Sans 3', sans-serif; color: var(--text); background: #fff; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 1.5rem; }
+
+    /* ─── NAVBAR ─── */
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(255,255,255,0.97); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border); height: 64px;
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .nav-logo { display: flex; align-items: center; gap: .75rem; text-decoration: none; }
+    .nav-logo-text { display: none; }
+    @media(min-width:640px){ .nav-logo-text { display: block; } }
+    .nav-logo-title { font-family:'Montserrat',sans-serif; font-weight:800; font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; color:var(--navy); line-height:1.2; }
+    .nav-logo-sub   { font-family:'Montserrat',sans-serif; font-weight:700; font-size:.7rem; color:var(--magenta); line-height:1.2; }
+    nav.desktop-nav { display:none; gap:1.5rem; align-items:center; }
+    @media(min-width:768px){ nav.desktop-nav { display:flex; } }
+    nav.desktop-nav a { font-family:'Montserrat',sans-serif; font-size:.8rem; font-weight:700; color:var(--navy); text-decoration:none; transition:color .2s; }
+    nav.desktop-nav a:hover { color:var(--magenta); }
+    .menu-btn { display:flex; background:none; border:none; cursor:pointer; color:var(--navy); padding:.5rem; }
+    @media(min-width:768px){ .menu-btn { display:none; } }
+    .mobile-nav { display:none; background:#fff; border-top:1px solid var(--border); padding:1rem 1.5rem; flex-direction:column; gap:.75rem; }
+    .mobile-nav.open { display:flex; }
+    .mobile-nav a { font-family:'Montserrat',sans-serif; font-size:.85rem; font-weight:700; color:var(--navy); text-decoration:none; }
+
+    /* ─── HERO ─── */
+    #inicio {
+      min-height: 100vh; display:flex; align-items:center; padding-top:64px;
+      background: linear-gradient(135deg, #F0F4FF 0%, #FFFFFF 50%, #FFF5F8 100%);
+      position: relative; overflow:hidden;
+    }
+    .hero-glow-r { position:absolute; top:0; right:0; width:45%; height:100%; background:radial-gradient(ellipse at top right, #1B2A6B 0%,transparent 70%); opacity:.06; pointer-events:none; }
+    .hero-glow-l { position:absolute; bottom:0; left:0; width:256px; height:256px; border-radius:50%; background:var(--magenta); opacity:.05; transform:translate(-30%,30%); pointer-events:none; }
+    .hero-wave { position:absolute; bottom:0; left:0; right:0; }
+    .hero-inner { display:flex; flex-direction:column; align-items:center; gap:2.5rem; padding:4rem 0; position:relative; z-index:1; }
+    @media(min-width:1024px){ .hero-inner { flex-direction:row; gap:4rem; align-items:center; } }
+    .hero-logo-wrap { position:relative; flex-shrink:0; }
+    .hero-logo-glow { position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle, #29ABE2, #1B2A6B); filter:blur(40px); opacity:.2; }
+    .hero-text { flex:1; text-align:center; }
+    @media(min-width:1024px){ .hero-text { text-align:left; } }
+    .hero-title { font-family:'Montserrat',sans-serif; font-weight:900; color:var(--magenta); font-size:clamp(1.3rem,3vw,2.2rem); letter-spacing:-.01em; margin-bottom:.5rem; opacity:0; animation:fadeUp .6s .1s forwards; }
+    .hero-big { font-family:'Montserrat',sans-serif; font-weight:900; color:var(--navy); font-size:clamp(2.2rem,5.5vw,4.6rem); letter-spacing:-.02em; line-height:.9; white-space:nowrap; margin-bottom:1.5rem; opacity:0; animation:fadeUp .6s .2s forwards; }
+    .hero-line { width:64px; height:4px; background:var(--magenta); border-radius:2px; margin:0 0 1.5rem; opacity:0; animation:fadeUp .6s .3s forwards; }
+    @media(max-width:1023px){ .hero-line { margin:0 auto 1.5rem; } }
+    .hero-quote { font-size:1rem; font-style:italic; line-height:1.7; max-width:520px; border-left:3px solid var(--magenta); padding-left:1rem; color:#4A5568; margin-bottom:2rem; opacity:0; animation:fadeUp .6s .4s forwards; }
+    @media(max-width:1023px){ .hero-quote { margin:0 auto 2rem; } }
+    .hero-quote cite { display:block; font-family:'Montserrat',sans-serif; font-weight:700; font-style:normal; font-size:.85rem; color:var(--navy); margin-top:.5rem; background:none !important; padding:0 !important; }
+    .hero-ctas { display:flex; gap:.75rem; flex-wrap:wrap; justify-content:center; opacity:0; animation:fadeUp .6s .5s forwards; }
+    @media(min-width:1024px){ .hero-ctas { justify-content:flex-start; } }
+    .btn-primary { display:inline-flex; align-items:center; gap:.5rem; padding:.75rem 1.5rem; border-radius:6px; font-family:'Montserrat',sans-serif; font-weight:700; font-size:.85rem; background:var(--navy); color:#fff; text-decoration:none; transition:opacity .2s,transform .1s; border:none; cursor:pointer; }
+    .btn-primary:hover { opacity:.88; }
+    .btn-outline { display:inline-flex; align-items:center; gap:.5rem; padding:.75rem 1.5rem; border-radius:6px; font-family:'Montserrat',sans-serif; font-weight:700; font-size:.85rem; background:transparent; color:var(--navy); border:2px solid var(--navy); text-decoration:none; transition:background .2s,transform .1s; }
+    .btn-outline:hover { background:#F0F4FF; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+    /* ─── STATS BAND ─── */
+    .stats-band { background:var(--navy); padding:2.5rem 0; }
+    .stats-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:1.5rem; text-align:center; }
+    @media(min-width:768px){ .stats-grid { grid-template-columns:repeat(4,1fr); } }
+    .stat-num { font-family:'Montserrat',sans-serif; font-weight:900; font-size:2rem; color:var(--yellow); margin-bottom:.25rem; }
+    .stat-label { font-size:.85rem; color:rgba(255,255,255,.75); }
+
+    /* ─── SECTION COMMON ─── */
+    section { padding:5rem 0; }
+    .section-eye { font-family:'Montserrat',sans-serif; font-weight:700; font-size:.7rem; text-transform:uppercase; letter-spacing:.1em; color:var(--magenta); margin-bottom:.75rem; }
+    .section-title { font-family:'Montserrat',sans-serif; font-weight:900; font-size:clamp(1.8rem,4vw,2.5rem); color:var(--navy); line-height:1.15; }
+    .section-center { text-align:center; }
+    .section-center .section-title { margin-bottom:3rem; }
+
+    /* ─── NOSOTROS ─── */
+    .about-grid { display:flex; flex-direction:column; gap:3rem; align-items:center; }
+    @media(min-width:1024px){ .about-grid { flex-direction:row; } }
+    .about-text { flex:1; }
+    .about-text .section-title { margin-bottom:1.5rem; }
+    .about-text p { line-height:1.8; margin-bottom:1rem; color:var(--text); }
+    .about-link { display:inline-flex; align-items:center; gap:.4rem; font-family:'Montserrat',sans-serif; font-weight:700; font-size:.85rem; color:var(--magenta); text-decoration:none; margin-top:.5rem; }
+    .about-img-wrap { flex:1; position:relative; }
+    .about-img-bg { position:absolute; top:-1rem; left:-1rem; width:100%; height:100%; border-radius:12px; background:var(--navy); opacity:.1; }
+    .about-img { position:relative; z-index:1; width:100%; border-radius:12px; height:340px; object-fit:cover; box-shadow:0 8px 30px rgba(0,0,0,.12); }
+
+    /* ─── PROGRAMS ─── */
+    .programs-bg { background:var(--light); }
+    .programs-grid { display:grid; grid-template-columns:1fr; gap:1.5rem; }
+    @media(min-width:640px){ .programs-grid { grid-template-columns:repeat(2,1fr); } }
+    @media(min-width:1024px){ .programs-grid { grid-template-columns:repeat(3,1fr); } }
+    .prog-card { background:#fff; border-radius:12px; padding:1.5rem; border:1px solid var(--border); border-left-width:4px; box-shadow:0 1px 4px rgba(0,0,0,.05); transition:box-shadow .2s, transform .2s; }
+    .prog-card:hover { box-shadow:0 6px 20px rgba(0,0,0,.1); transform:translateY(-3px); }
+    .prog-icon { width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-bottom:1rem; font-size:1.3rem; }
+    .prog-card h3 { font-family:'Montserrat',sans-serif; font-weight:700; font-size:.95rem; color:var(--navy); margin-bottom:.5rem; }
+    .prog-card p { font-size:.875rem; line-height:1.6; color:var(--muted); }
+
+    /* ─── VARELA BANNER ─── */
+    .varela-banner { background:var(--light); padding:4rem 0; text-align:center; border-top:3px solid var(--magenta); border-bottom:3px solid var(--magenta); }
+    .varela-icon { color:var(--magenta); opacity:.25; width:48px; height:48px; margin:0 auto 1.5rem; }
+    .varela-quote-big { font-size:clamp(1.1rem,2.5vw,1.5rem); font-style:italic; color:var(--navy); line-height:1.7; max-width:800px; margin:0 auto 1.5rem; }
+    .varela-attr { font-family:'Montserrat',sans-serif; font-weight:700; font-size:.8rem; text-transform:uppercase; letter-spacing:.1em; color:var(--magenta); }
+
+    /* ─── NOTICIAS ─── */
+    .news-card { background:#fff; border-radius:12px; border:1px solid var(--border); padding:2.5rem; text-align:center; max-width:600px; margin:0 auto; box-shadow:0 1px 4px rgba(0,0,0,.05); }
+    .news-icon { width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 1.5rem; background:rgba(27,42,107,.08); }
+    .news-card h3 { font-family:'Montserrat',sans-serif; font-weight:700; font-size:1.1rem; color:var(--navy); margin-bottom:.75rem; }
+    .news-card p { color:var(--muted); line-height:1.7; margin-bottom:1.5rem; }
+
+    /* ─── MAP ─── */
+    .map-search { position:relative; margin-bottom:1rem; }
+    .map-search input { width:100%; padding:.75rem 1rem .75rem 3rem; border:1px solid var(--border); border-radius:8px; font-size:.9rem; outline:none; transition:border .2s,box-shadow .2s; }
+    .map-search input:focus { border-color:var(--navy); box-shadow:0 0 0 3px rgba(27,42,107,.1); }
+    .map-search-icon { position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:#9CA3AF; pointer-events:none; }
+    .map-filters { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.75rem; }
+    .filter-btn { padding:.4rem 1rem; border-radius:8px; font-family:'Montserrat',sans-serif; font-weight:600; font-size:.8rem; cursor:pointer; transition:all .2s; border:2px solid transparent; }
+    .map-count { font-size:.85rem; color:var(--muted); margin-bottom:1rem; }
+    #map { width:100%; height:500px; border-radius:12px; overflow:hidden; box-shadow:0 4px 12px rgba(0,0,0,.1); }
+    .centers-list { display:grid; grid-template-columns:1fr; gap:.75rem; margin-top:1.5rem; }
+    @media(min-width:768px){ .centers-list { grid-template-columns:repeat(2,1fr); } }
+    .center-card { padding:1rem; border-radius:8px; border:1px solid var(--border); background:#F9FAFB; border-left-width:4px; display:flex; gap:.75rem; align-items:flex-start; transition:box-shadow .2s; }
+    .center-card:hover { box-shadow:0 4px 12px rgba(0,0,0,.08); }
+    .center-card-body h4 { font-family:'Montserrat',sans-serif; font-weight:700; font-size:.82rem; color:var(--navy); margin-bottom:.25rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:260px; }
+    .center-badge { font-family:'Montserrat',sans-serif; font-size:.65rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; margin-bottom:.25rem; }
+    .center-addr { font-size:.75rem; color:var(--muted); line-height:1.4; }
+
+    /* ─── CONTACTO ─── */
+    .contact-bg { background:var(--light); }
+    .contact-cards { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; max-width:600px; margin:0 auto 3rem; }
+    @media(max-width:640px){ .contact-cards { grid-template-columns:1fr; } }
+    .contact-card { background:#fff; border-radius:12px; padding:1.5rem; text-align:center; border:1px solid var(--border); box-shadow:0 1px 4px rgba(0,0,0,.05); }
+    .contact-icon { width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 1rem; }
+    .contact-card .label { font-family:'Montserrat',sans-serif; font-weight:700; font-size:.65rem; text-transform:uppercase; letter-spacing:.08em; color:#9CA3AF; margin-bottom:.25rem; }
+    .contact-card .value { font-weight:600; font-size:.9rem; color:var(--navy); }
+
+    /* ─── INTEGRANTES ─── */
+    .members-table-wrap { background:#fff; border-radius:12px; border:1px solid var(--border); overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,.05); }
+    .members-table-wrap .overflow { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.875rem; }
+    thead { background:var(--light); border-bottom:2px solid var(--border); }
+    th { padding:.75rem 1rem; text-align:left; font-family:'Montserrat',sans-serif; font-weight:700; color:var(--navy); font-size:.8rem; }
+    td { padding:.75rem 1rem; }
+    tr:not(:last-child) td { border-bottom:1px solid var(--border); }
+    tr:nth-child(even) td { background:#F9FAFB; }
+    .badge { display:inline-block; padding:.2rem .6rem; border-radius:4px; font-size:.72rem; font-weight:600; }
+
+    /* ─── CALENDARIO ─── */
+    .calendar-wrap { display:grid; grid-template-columns:1fr; gap:2rem; max-width:900px; margin:0 auto; }
+    @media(min-width:1024px){ .calendar-wrap { grid-template-columns:2fr 1fr; } }
+    .cal-card { background:#fff; border-radius:12px; border:1px solid var(--border); padding:1.5rem; box-shadow:0 1px 4px rgba(0,0,0,.05); }
+    .cal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; }
+    .cal-nav { background:none; border:none; cursor:pointer; padding:.5rem; border-radius:8px; transition:background .2s; }
+    .cal-nav:hover { background:#F3F4F6; }
+    .cal-month { font-family:'Montserrat',sans-serif; font-weight:700; font-size:1rem; color:var(--navy); text-transform:capitalize; }
+    .cal-days-header { display:grid; grid-template-columns:repeat(7,1fr); gap:.25rem; margin-bottom:.25rem; }
+    .cal-day-name { text-align:center; font-family:'Montserrat',sans-serif; font-size:.68rem; font-weight:700; color:#9CA3AF; padding:.5rem 0; }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:.25rem; }
+    .cal-day { aspect-ratio:1; border-radius:8px; border:none; cursor:pointer; font-family:'Montserrat',sans-serif; font-size:.82rem; font-weight:600; background:var(--light); color:var(--navy); position:relative; transition:background .15s,color .15s; }
+    .cal-day:hover:not(.empty) { background:#E8EAF0; }
+    .cal-day.selected { background:var(--navy); color:#fff; }
+    .cal-day.empty { opacity:.3; cursor:default; }
+    .cal-dot { position:absolute; bottom:3px; left:50%; transform:translateX(-50%); width:5px; height:5px; border-radius:50%; }
+    .cal-events-panel h3 { font-family:'Montserrat',sans-serif; font-weight:700; font-size:1rem; color:var(--navy); margin-bottom:1rem; }
+    .event-item { text-align:left; width:100%; background:var(--light); border-radius:8px; padding:.75rem; border-left:4px solid; margin-bottom:.5rem; cursor:pointer; transition:box-shadow .2s; border:none; }
+    .event-item:hover { box-shadow:0 2px 8px rgba(0,0,0,.08); }
+    .event-date-label { font-family:'Montserrat',sans-serif; font-size:.72rem; font-weight:700; margin-bottom:.25rem; }
+    .event-title-label { font-family:'Montserrat',sans-serif; font-size:.82rem; font-weight:700; color:var(--navy); }
+    .event-detail { background:var(--light); border-radius:10px; padding:1rem; }
+    .event-detail .type-badge { display:inline-block; padding:.25rem .75rem; border-radius:6px; font-size:.72rem; font-weight:700; font-family:'Montserrat',sans-serif; color:#fff; margin-bottom:.75rem; }
+    .event-detail h4 { font-family:'Montserrat',sans-serif; font-weight:700; color:var(--navy); font-size:.95rem; margin-bottom:.5rem; }
+    .event-detail p { font-size:.85rem; color:var(--muted); line-height:1.5; margin-bottom:.75rem; }
+    .event-detail .meta { border-top:1px solid var(--border); padding-top:.75rem; font-size:.82rem; color:var(--muted); }
+    .event-detail .meta strong { color:var(--navy); }
+
+    /* ─── RECURSOS ─── */
+    .recursos-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; max-width:800px; margin:0 auto 3rem; }
+    @media(max-width:640px){ .recursos-grid { grid-template-columns:1fr; } }
+    .recurso-link { border-radius:12px; overflow:hidden; text-decoration:none; border:1px solid var(--border); box-shadow:0 1px 4px rgba(0,0,0,.05); transition:box-shadow .2s,transform .2s; display:block; }
+    .recurso-link:hover { box-shadow:0 6px 20px rgba(0,0,0,.1); transform:translateY(-3px); }
+    .recurso-inner { padding:2rem; text-align:center; }
+    .recurso-inner .emoji { font-size:2.5rem; margin-bottom:.75rem; display:block; }
+    .recurso-inner h3 { font-family:'Montserrat',sans-serif; font-weight:700; font-size:1.1rem; color:#fff; margin-bottom:.5rem; }
+    .recurso-inner p { font-size:.85rem; color:rgba(255,255,255,.85); }
+
+    /* ─── VALIJAS ─── */
+    .valijas-bg { background:var(--light); }
+    .valijas-card { background:#fff; border-radius:12px; border:1px solid var(--border); padding:2rem; max-width:760px; margin:0 auto; box-shadow:0 1px 4px rgba(0,0,0,.05); }
+    .valijas-card h3 { font-family:'Montserrat',sans-serif; font-weight:700; color:var(--navy); font-size:1.05rem; margin-bottom:.75rem; }
+    .valijas-card p, .valijas-card li { color:var(--muted); line-height:1.8; font-size:.9rem; }
+    .valijas-card ol { padding-left:1.5rem; margin-bottom:1rem; }
+    .valijas-card ol li { margin-bottom:.35rem; }
+    .valijas-card .meta-info { margin-top:.5rem; }
+    .valijas-card .meta-info p { margin-bottom:.25rem; }
+    .valijas-section { margin-bottom:1.5rem; }
+
+    /* ─── NUMEROS IMPORTANTES ─── */
+    .numeros-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; max-width:900px; margin:0 auto; }
+    @media(max-width:640px){ .numeros-grid { grid-template-columns:1fr; } }
+    .numeros-card { border-radius:12px; border:1px solid var(--border); padding:2rem; background:var(--light); box-shadow:0 1px 4px rgba(0,0,0,.05); }
+    .numeros-card h3 { font-family:'Montserrat',sans-serif; font-weight:700; color:var(--navy); font-size:1rem; margin-bottom:1.5rem; }
+    .numero-item { margin-bottom:1rem; }
+    .numero-item .num-label { font-family:'Montserrat',sans-serif; font-size:.75rem; font-weight:700; color:var(--magenta); text-transform:uppercase; letter-spacing:.05em; margin-bottom:.1rem; }
+    .numero-item .num-val { font-family:'Montserrat',sans-serif; font-size:1.8rem; font-weight:900; color:var(--navy); line-height:1.1; }
+    .numero-item .num-desc { font-size:.75rem; color:var(--muted); }
+
+    /* ─── FOOTER ─── */
+    footer { background:#111827; padding:2.5rem 0; }
+    .footer-inner { display:flex; flex-direction:column; gap:1.5rem; align-items:center; }
+    @media(min-width:768px){ .footer-inner { flex-direction:row; justify-content:space-between; } }
+    .footer-brand { display:flex; align-items:center; gap:.75rem; }
+    .footer-brand-text { }
+    .footer-brand-title { font-family:'Montserrat',sans-serif; font-size:.85rem; font-weight:700; color:#fff; }
+    .footer-brand-sub { font-family:'Montserrat',sans-serif; font-size:.75rem; font-weight:700; color:var(--magenta); }
+    .footer-copy { font-size:.72rem; color:#6B7280; text-align:center; }
+    .footer-nav { display:flex; gap:1rem; flex-wrap:wrap; }
+    .footer-nav a { font-family:'Montserrat',sans-serif; font-size:.72rem; font-weight:600; color:#9CA3AF; text-decoration:none; transition:color .2s; }
+    .footer-nav a:hover { color:#fff; }
+    /* ANEP logo in nav */
+    .nav-anep-sep { width:1px; height:28px; background:var(--border); margin:0 .6rem; display:none; }
+    @media(min-width:480px){ .nav-anep-sep { display:block; } }
+    .nav-anep-logo { display:none !important; }
+    @media(min-width:480px){ .nav-anep-logo { display:inline-flex !important; align-items:center; } }
+  </style>
+</head>
+<body>
+
+<!-- ─── NAVBAR ─── -->
+<header>
+  <div class="container">
+    <div class="nav-inner">
+      <a href="#inicio" class="nav-logo">
+        <div id="svg-logo-small"></div>
+        <div class="nav-logo-text">
+          <div class="nav-logo-title">Comisión Descentralizada</div>
+          <div class="nav-logo-sub">Montevideo Este</div>
+        </div>
+        <div class="nav-anep-sep"></div>
+        <a href="https://www.anep.edu.uy" target="_blank" rel="noopener noreferrer" title="Administración Nacional de Educación Pública" class="nav-anep-logo" style="display:none;text-decoration:none;">
+          <img src="data:image/png;base64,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" alt="ANEP - Administración Nacional de Educación Pública" style="height:32px;width:auto;border-radius:4px;" />
+        </a>
+      </a>
+      <nav class="desktop-nav">
+        <a href="#inicio">Inicio</a>
+        <a href="#nosotros">Nosotros</a>
+        <a href="#programas">Programas</a>
+        <a href="#eventos">Eventos</a>
+        <a href="#contacto">Contacto</a>
+      </nav>
+      <button class="menu-btn" id="menuBtn" aria-label="Menú">
+        <svg id="menuIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="mobile-nav" id="mobileNav">
+    <a href="#inicio" onclick="closeMobile()">Inicio</a>
+    <a href="#nosotros" onclick="closeMobile()">Nosotros</a>
+    <a href="#programas" onclick="closeMobile()">Programas</a>
+    <a href="#eventos" onclick="closeMobile()">Eventos</a>
+    <a href="#contacto" onclick="closeMobile()">Contacto</a>
+  </div>
+</header>
+
+<!-- ─── HERO ─── -->
+<section id="inicio">
+  <div class="hero-glow-r"></div>
+  <div class="hero-glow-l"></div>
+  <div class="container">
+    <div class="hero-inner">
+      <div class="hero-logo-wrap">
+        <div class="hero-logo-glow"></div>
+        <div id="svg-logo-hero"></div>
+      </div>
+      <div class="hero-text">
+        <h1 class="hero-title">Comisión Descentralizada</h1>
+        <div class="hero-big">MONTEVIDEO ESTE</div>
+        <div class="hero-line"></div>
+        <blockquote class="hero-quote">
+          "La educación, como la luz del sol, puede y debe llegar a todos"
+          <cite>— José Pedro Varela</cite>
+        </blockquote>
+        <div class="hero-ctas">
+          <a href="#programas" class="btn-primary">Ver Programas <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg></a>
+          <a href="#contacto" class="btn-outline">Contactarnos</a>
+        </div>
+        <div class="hero-anep" style="margin-top:1.5rem;display:flex;align-items:center;gap:.75rem;justify-content:center;opacity:0;animation:fadeUp .6s .6s forwards;">
+          <span style="font-size:.72rem;color:#9CA3AF;font-family:'Montserrat',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.08em;">Organismo de</span>
+          <a href="https://www.anep.edu.uy" target="_blank" rel="noopener noreferrer" title="Administración Nacional de Educación Pública" style="text-decoration:none;">
+            <img src="data:image/png;base64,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" alt="ANEP - Administración Nacional de Educación Pública" style="height:40px;width:auto;border-radius:4px;" />
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-wave">
+    <svg viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+      <path d="M0 60L1440 60L1440 20C1200 60 960 0 720 20C480 40 240 0 0 20L0 60Z" fill="#1B2A6B" fill-opacity="0.06"/>
+    </svg>
+  </div>
+</section>
+
+<!-- ─── STATS ─── -->
+<div class="stats-band">
+  <div class="container">
+    <div class="stats-grid">
+      <div><div class="stat-num">12+</div><div class="stat-label">Centros Educativos</div></div>
+      <div><div class="stat-num">3.500+</div><div class="stat-label">Estudiantes Atendidos</div></div>
+      <div><div class="stat-num">200+</div><div class="stat-label">Docentes Capacitados</div></div>
+      <div><div class="stat-num">15</div><div class="stat-label">Años de Trayectoria</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── NOSOTROS ─── -->
+<section id="nosotros" style="background:#fff;">
+  <div class="container">
+    <div class="about-grid">
+      <div class="about-text">
+        <div class="section-eye">Quiénes Somos</div>
+        <h2 class="section-title">Comprometidos con la educación de Montevideo Este</h2>
+        <p>La Comisión Descentralizada Montevideo Este es un organismo que trabaja para fortalecer las oportunidades educativas en la zona este de la capital uruguaya. Nuestra misión es garantizar el acceso igualitario a una educación de calidad para todos los habitantes de la región.</p>
+        <p>Siguiendo el legado de José Pedro Varela, creemos que la educación es el pilar fundamental del desarrollo humano y social. Trabajamos junto a familias, docentes e instituciones para construir una comunidad más justa y preparada para el futuro.</p>
+        <a href="#programas" class="about-link">Conocer nuestros programas <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg></a>
+      </div>
+      <div class="about-img-wrap">
+        <div class="about-img-bg"></div>
+        <img class="about-img" src="https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=800&q=80" alt="Educación comunitaria" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PROGRAMAS ─── -->
+<section id="programas" class="programs-bg">
+  <div class="container">
+    <div class="section-center">
+      <div class="section-eye">Lo que hacemos</div>
+      <h2 class="section-title">Nuestros Programas</h2>
+    </div>
+    <div class="programs-grid" id="programsGrid"></div>
+  </div>
+</section>
+
+<!-- ─── VARELA BANNER ─── -->
+<div class="varela-banner">
+  <div class="container">
+    <div class="varela-icon">
+      <svg viewBox="0 0 48 48" fill="currentColor"><path d="M14 6C9.58 6 6 9.58 6 14v8c0 4.42 3.58 8 8 8h2l-4 12h8l6-12V14c0-4.42-3.58-8-8-8h-4zm24 0c-4.42 0-8 3.58-8 8v8c0 4.42 3.58 8 8 8h2l-4 12h8l6-12V14c0-4.42-3.58-8-8-8h-4z"/></svg>
+    </div>
+    <p class="varela-quote-big">"La educación es un acto de amor, por tanto, un acto de valor"</p>
+    <div class="varela-attr">— Paulo Freire, pedagogo y educador</div>
+  </div>
+</div>
+
+<!-- ─── NOTICIAS ─── -->
+<section id="noticias" style="background:#fff;">
+  <div class="container">
+    <div class="section-center">
+      <div class="section-eye">Información Oficial</div>
+      <h2 class="section-title">Noticias y Agenda</h2>
+    </div>
+    <div class="news-card">
+      <div class="news-icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1B2A6B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </div>
+      <h3>Accedé a noticias y agenda oficial</h3>
+      <p>Para consultar las últimas noticias, convocatorias y agenda de actividades de la Comisión Descentralizada Montevideo Este, te invitamos a visitar el sitio oficial de ANEP.</p>
+      <a href="https://www.anep.edu.uy" target="_blank" rel="noopener noreferrer" class="btn-primary">Ir a ANEP <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg></a>
+    </div>
+  </div>
+</section>
+
+<!-- ─── MAPA ─── -->
+<section style="background:#fff; padding-top:0;">
+  <div class="container">
+    <div class="section-center">
+      <div class="section-eye">Ubicación</div>
+      <h2 class="section-title">Centros Educativos de la Zona Este</h2>
+      <p style="color:var(--muted);max-width:600px;margin:.75rem auto 2.5rem;">Ubicación de los centros educativos de la Comisión Descentralizada Montevideo Este</p>
+    </div>
+    <div class="map-search">
+      <span class="map-search-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </span>
+      <input type="text" id="mapSearch" placeholder="Buscar centro por nombre o dirección..." oninput="filterCenters()" />
+    </div>
+    <div class="map-filters" id="mapFilters"></div>
+    <p class="map-count" id="mapCount"></p>
+    <div id="mapStatus" style="display:none;background:#1B2A6B;color:#fff;padding:.6rem 1rem;border-radius:8px;font-family:'Montserrat',sans-serif;font-size:.8rem;font-weight:600;margin-bottom:.75rem;text-align:center;"></div>
+    <div id="map"></div>
+    <div class="centers-list" id="centersList"></div>
+  </div>
+</section>
+
+<!-- ─── CONTACTO ─── -->
+<section id="contacto" class="contact-bg">
+  <div class="container">
+    <div class="section-center">
+      <div class="section-eye">Estamos aquí</div>
+      <h2 class="section-title">Contacto</h2>
+    </div>
+    <div style="margin-top:2.5rem;">
+      <div class="contact-cards">
+        <div class="contact-card">
+          <div class="contact-icon" style="background:rgba(27,42,107,.08);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2A6B" stroke-width="2" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <div class="label">Dirección</div>
+          <div class="value">Gral Rivera 3729, Montevideo Este</div>
+        </div>
+        <div class="contact-card">
+          <div class="contact-icon" style="background:rgba(194,24,91,.08);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C2185B" stroke-width="2" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.15 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.06 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 21 16.92z"/></svg>
+          </div>
+          <div class="label">Teléfono</div>
+          <div class="value">2 6280202</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Integrantes -->
+    <div style="max-width:900px;margin:0 auto;">
+      <h3 style="font-family:'Montserrat',sans-serif;font-weight:900;color:var(--navy);font-size:1.4rem;text-align:center;margin-bottom:1.5rem;">Integrantes de la Comisión 2026</h3>
+      <div class="members-table-wrap">
+        <div class="overflow">
+          <table>
+            <thead>
+              <tr><th>Nombre</th><th>Sub Sistema</th><th>En calidad de</th></tr>
+            </thead>
+            <tbody id="membersTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── RECURSOS ─── -->
+<section style="background:#fff;">
+  <div class="container">
+    <div class="section-center">
+      <div class="section-eye">Recursos Importantes</div>
+      <h2 class="section-title">Enlaces y Programas</h2>
+    </div>
+    <div class="recursos-grid" style="margin-top:2.5rem;">
+      <a href="https://becas.edu.uy/" target="_blank" rel="noopener noreferrer" class="recurso-link">
+        <div class="recurso-inner" style="background:linear-gradient(135deg,#1B2A6B 0%,#C2185B 100%);">
+          <span class="emoji">🎓</span>
+          <h3>BECAS BUTÍA</h3>
+          <p>Acceso a becas y apoyo económico para estudiantes</p>
+        </div>
+      </a>
+      <a href="https://www.anep.edu.uy/documentos-politica-educativa" target="_blank" rel="noopener noreferrer" class="recurso-link">
+        <div class="recurso-inner" style="background:linear-gradient(135deg,#29ABE2 0%,#1B2A6B 100%);">
+          <span class="emoji">📋</span>
+          <h3>Líneas Estratégicas</h3>
+          <p>Política educativa de ANEP</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ─── VALIJAS VIAJERAS ─── -->
+<section class="valijas-bg">
+  <div class="container">
+    <div class="section-center">
+      <div class="section-eye">Inclusión Educativa</div>
+      <h2 class="section-title">Proyecto Valijas Viajeras</h2>
+    </div>
+    <div class="valijas-card" style="margin-top:2.5rem;">
+      <div class="valijas-section">
+        <h3>¿Qué es?</h3>
+        <p>Proyecto de alcance nacional liderado por Ceibal Accesible e Inclusivo en conjunto con ANEP. Se han destinado 25 valijas que contienen <strong>tecnologías accesibles</strong> cuyo propósito es vencer las barreras de acceso y uso de los dispositivos Ceibal.</p>
+      </div>
+      <div class="valijas-section">
+        <h3>Objetivo</h3>
+        <p>Permitir que estudiantes prueben dispositivos accesibles de Ceibal que, de ser pertinentes, se les entregarán para su uso personal. El proyecto está presente en las 23 jurisdicciones de ANEP.</p>
+      </div>
+      <div class="valijas-section">
+        <h3>Proceso de Entrega</h3>
+        <ol>
+          <li>Identificar estudiantes que enfrentan barreras de acceso</li>
+          <li>Completar formulario de accesibilidad</li>
+          <li>Equipo CAI se comunica y define la intervención</li>
+          <li>Entrega de tecnologías accesibles y asesoramiento</li>
+        </ol>
+      </div>
+      <div class="valijas-section">
+        <h3>Centro de Apoyo a la Inclusión (CAI)</h3>
+        <p>Ofrece formaciones en educación inclusiva, accesibilidad, cursos especializados y recursos educativos.</p>
+        <div class="meta-info">
+          <p><strong>Campus:</strong> campus.ceibal.edu.uy</p>
+          <p><strong>Contacto:</strong> 2 225 4750 · 091 633 737 · cai@educacion.edu.uy</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── CALENDARIO ─── -->
+<section id="eventos" style="background:var(--light);">
+  <div class="container">
+    <div class="section-center">
+      <div class="section-eye">Planificación</div>
+      <h2 class="section-title">Calendario de Eventos</h2>
+      <p style="color:var(--muted);max-width:600px;margin:.75rem auto 0;">La agenda oficial se publica en el sitio de ANEP. El calendario se actualizará cuando haya información disponible.</p>
+    </div>
+    <div class="calendar-wrap" style="margin-top:2.5rem;">
+      <div class="cal-card">
+        <div class="cal-header">
+          <button class="cal-nav" onclick="changeMonth(-1)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2A6B" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="cal-month" id="calMonthLabel"></div>
+          <button class="cal-nav" onclick="changeMonth(1)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2A6B" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+        <div class="cal-days-header" id="calDaysHeader"></div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="cal-card">
+        <div id="calSidebar"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── NÚMEROS IMPORTANTES ─── -->
+<section style="background:#fff;">
+  <div class="container">
+    <div class="section-center">
+      <div class="section-eye">Comunidad Segura</div>
+      <h2 class="section-title">Números de Importancia</h2>
+    </div>
+    <div class="numeros-grid" style="margin-top:2.5rem;">
+      <div class="numeros-card">
+        <h3>📞 Servicios Telefónicos</h3>
+        <div class="numero-item"><div class="num-label">Drogas</div><div class="num-val">0800 2121</div><div class="num-desc">Denunciar venta ilegal de drogas (anónima)</div></div>
+        <div class="numero-item"><div class="num-label">Abigeato</div><div class="num-val">0800 4444</div><div class="num-desc">Denunciar abigeato</div></div>
+        <div class="numero-item"><div class="num-label">Violencia Doméstica</div><div class="num-val">0800 4141</div><div class="num-desc">O *4141 en celulares</div></div>
+        <div class="numero-item"><div class="num-label">Información</div><div class="num-val">0800 5000</div><div class="num-desc">Información sobre servicios del Ministerio</div></div>
+      </div>
+      <div class="numeros-card">
+        <h3>🚨 Emergencias</h3>
+        <div class="numero-item"><div class="num-label">Emergencia</div><div class="num-val">9-1-1</div><div class="num-desc">Llamada gratuita, 24 horas</div></div>
+        <div class="numero-item"><div class="num-label">App 9-1-1</div><div class="num-val" style="font-size:1rem;padding-top:.25rem;">Reportar emergencias policiales, bomberos, accidentes y violencia doméstica</div></div>
+        <div class="numero-item"><div class="num-label">Línea Verde</div><div class="num-val">098 111 911</div><div class="num-desc">Dudas sobre noticias falsas en redes</div></div>
+        <div class="numero-item"><div class="num-label">Denuncia Digital</div><div class="num-desc"><a href="https://www.gub.uy/ministerio-interior/" target="_blank" rel="noopener noreferrer" style="color:var(--navy);">www.gub.uy/ministerio-interior/</a></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div id="svg-logo-footer"></div>
+        <div class="footer-brand-text">
+          <div class="footer-brand-title">Comisión Descentralizada</div>
+          <div class="footer-brand-sub">Montevideo Este</div>
+        </div>
+        <div style="width:1px;height:32px;background:rgba(255,255,255,.15);margin:0 .75rem;"></div>
+        <a href="https://www.anep.edu.uy" target="_blank" rel="noopener noreferrer" title="Administración Nacional de Educación Pública" style="text-decoration:none;">
+          <img src="data:image/png;base64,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" alt="ANEP - Administración Nacional de Educación Pública" style="height:34px;width:auto;border-radius:4px;opacity:.9;" />
+        </a>
+      </div>
+      <div class="footer-copy">© 2026 Comisión Descentralizada Montevideo Este. Todos los derechos reservados.</div>
+      <nav class="footer-nav">
+        <a href="#inicio">Inicio</a>
+        <a href="#nosotros">Nosotros</a>
+        <a href="#programas">Programas</a>
+        <a href="#eventos">Eventos</a>
+        <a href="#contacto">Contacto</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ─── MOSAIC LOGO ───
+function createMosaicSVG(size) {
+  const tiles = [
+    {col:0,row:3,c:"#29ABE2"},{col:0,row:2,c:"#1B2A6B"},{col:0,row:1,c:"#00ACC1"},{col:0,row:0,c:"#29ABE2"},
+    {col:1,row:3,c:"#F7941D"},{col:1,row:2,c:"#FDD835"},{col:1,row:1,c:"#29ABE2"},{col:1,row:0,c:"#7B1FA2"},
+    {col:2,row:3,c:"#4CAF50"},{col:2,row:2,c:"#F7941D"},{col:2,row:1,c:"#FDD835"},{col:2,row:0,c:"#1B2A6B"},
+    {col:3,row:3,c:"#29ABE2"},{col:3,row:2,c:"#4CAF50"},{col:3,row:1,c:"#C2185B"},
+    {col:4,row:3,c:"#7B1FA2"},{col:4,row:2,c:"#F7941D"},
+    {col:5,row:3,c:"#FDD835"},
+  ];
+  const ts = size/6, gap = ts*.08, ti = ts-gap, W = 6*ts, H = 4*ts;
+  let rects = tiles.map(({col,row,c})=>{
+    const x=col*ts+gap/2, y=row*ts+gap/2, r=ti*.08;
+    return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${ti.toFixed(2)}" height="${ti.toFixed(2)}" rx="${r.toFixed(2)}" fill="${c}"/>`;
+  }).join('');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+}
+document.getElementById('svg-logo-small').innerHTML = createMosaicSVG(32);
+document.getElementById('svg-logo-hero').innerHTML  = createMosaicSVG(260);
+document.getElementById('svg-logo-footer').innerHTML= createMosaicSVG(40);
+
+// ─── MOBILE MENU ───
+function closeMobile(){ document.getElementById('mobileNav').classList.remove('open'); }
+document.getElementById('menuBtn').addEventListener('click',()=>{
+  document.getElementById('mobileNav').classList.toggle('open');
+});
+
+// ─── PROGRAMS ───
+const PROGRAMS = [
+  {icon:"📚",title:"Apoyo Escolar",desc:"Refuerzo educativo para niños y jóvenes de la zona este de Montevideo, con docentes capacitados.",color:"#29ABE2"},
+  {icon:"🎓",title:"Formación Docente",desc:"Talleres y cursos de actualización para educadores comprometidos con la mejora continua.",color:"#C2185B"},
+  {icon:"👥",title:"Integración Comunitaria",desc:"Espacios de encuentro y participación para familias, vecinos y organizaciones del barrio.",color:"#F7941D"},
+  {icon:"❤️",title:"Inclusión Educativa",desc:"Programas especiales para garantizar el acceso igualitario a la educación de calidad.",color:"#4CAF50"},
+  {icon:"🏅",title:"Becas y Subsidios",desc:"Apoyo económico para estudiantes con necesidades, promoviendo la permanencia escolar.",color:"#7B1FA2"},
+  {icon:"🎨",title:"Actividades Culturales",desc:"Eventos, talleres artísticos y actividades recreativas que enriquecen la vida comunitaria.",color:"#00ACC1"},
+];
+document.getElementById('programsGrid').innerHTML = PROGRAMS.map(p=>`
+  <div class="prog-card" style="border-left-color:${p.color}">
+    <div class="prog-icon" style="background:${p.color}18;font-size:1.4rem;">${p.icon}</div>
+    <h3>${p.title}</h3>
+    <p>${p.desc}</p>
+  </div>`).join('');
+
+// ─── MEMBERS TABLE ───
+const MEMBERS=[
+  {n:"Inés Macedo",s:"DGETP",c:"Vocal"},
+  {n:"Claudio Silva Ferreira",s:"DGETP",c:"Vocal"},
+  {n:"Carlos Casaretto",s:"DGEIP",c:"Presidente de la Comisión"},
+  {n:"Estela Alem",s:"DGES",c:"Vocal"},
+  {n:"Gabriela Corbo",s:"CFE",c:"Vocal"},
+  {n:"Rita Fagundez",s:"DGES",c:"Vocal"},
+  {n:"Stella Demestre",s:"DGEIP",c:"Vocal"},
+  {n:"Andrea Prieto",s:"DGES",c:"Vocal"},
+  {n:"Paola Delgado",s:"DGES",c:"Vocal"},
+  {n:"Sonia Elizondo",s:"DGES",c:"Vocal"},
+  {n:"Paula Pais",s:"UCDIE",c:"Vocal"},
+  {n:"Silvia Lapido",s:"UCDIE",c:"Vocal"},
+  {n:"Marianella Gayula",s:"UCDIE",c:"Vocal"},
+  {n:"Paola Acosta",s:"CODICEN",c:"Secretaria Administrativa"},
+];
+document.getElementById('membersTable').innerHTML = MEMBERS.map((m,i)=>`
+  <tr>
+    <td style="font-weight:600;color:#1B2A6B;">${m.n}</td>
+    <td style="color:#6B7280;">${m.s}</td>
+    <td><span class="badge" style="background:${m.c==='Presidente de la Comisión'?'rgba(194,24,91,.12)':'rgba(27,42,107,.12)'};color:${m.c==='Presidente de la Comisión'?'#C2185B':'#1B2A6B'};">${m.c}</span></td>
+  </tr>`).join('');
+
+// ─── CALENDAR ───
+const EVENTS=[];
+const TYPE_COLORS={reunion:"#1B2A6B",taller:"#29ABE2",evento:"#C2185B",encuentro:"#4CAF50",convocatoria:"#F7941D"};
+const TYPE_LABELS={reunion:"Reunión",taller:"Taller",evento:"Evento",encuentro:"Encuentro",convocatoria:"Convocatoria"};
+let calDate = new Date(2026,5,1);
+let selectedDate = null;
+const WEEK_DAYS=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+function changeMonth(d){ calDate=new Date(calDate.getFullYear(),calDate.getMonth()+d,1); renderCalendar(); }
+function renderCalendar(){
+  const y=calDate.getFullYear(), m=calDate.getMonth();
+  const label=calDate.toLocaleString('es-ES',{month:'long',year:'numeric'});
+  document.getElementById('calMonthLabel').textContent=label.charAt(0).toUpperCase()+label.slice(1);
+  const hdr=document.getElementById('calDaysHeader');
+  hdr.innerHTML=WEEK_DAYS.map(d=>`<div class="cal-day-name">${d}</div>`).join('');
+  const first=new Date(y,m,1).getDay();
+  const last=new Date(y,m+1,0).getDate();
+  let cells='';
+  for(let i=0;i<first;i++) cells+=`<button class="cal-day empty"></button>`;
+  for(let d=1;d<=last;d++){
+    const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const ev=EVENTS.find(e=>e.date===ds);
+    const sel=selectedDate===ds;
+    cells+=`<button class="cal-day${sel?' selected':''}" onclick="selectDate('${ds}')" style="${sel?'':''}">
+      ${d}${ev?`<div class="cal-dot" style="background:${sel?'#fff':TYPE_COLORS[ev.type]};"></div>`:''}
+    </button>`;
+  }
+  document.getElementById('calGrid').innerHTML=cells;
+  renderSidebar();
+}
+function selectDate(ds){ selectedDate=ds; renderCalendar(); }
+function renderSidebar(){
+  const el=document.getElementById('calSidebar');
+  el.innerHTML=`
+    <h3 style="font-family:'Montserrat',sans-serif;font-weight:700;font-size:1rem;color:#1B2A6B;margin-bottom:1rem;">Agenda Oficial</h3>
+    <div style="background:#F7F9FF;border-radius:10px;padding:1.25rem;text-align:center;">
+      <div style="width:44px;height:44px;border-radius:50%;background:rgba(27,42,107,.08);display:flex;align-items:center;justify-content:center;margin:0 auto .75rem;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2A6B" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </div>
+      <p style="font-size:.82rem;color:#6B7280;line-height:1.6;margin-bottom:1rem;">Para consultar la agenda y eventos actualizados de la Comisión, visitá el sitio oficial de ANEP.</p>
+      <a href="https://www.anep.edu.uy/eventos/all" target="_blank" rel="noopener noreferrer"
+        style="display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:6px;background:#1B2A6B;color:#fff;font-family:'Montserrat',sans-serif;font-weight:700;font-size:.78rem;text-decoration:none;">
+        Ver agenda en ANEP
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </a>
+    </div>`;
+}
+renderCalendar();
+
+// ─── MAP ───
+// Full dataset — geocoded client-side via Nominatim on load
+const CENTERS_RAW=[
+  {n:"C.E.A. Escuela Nº 175 – Carrasco Sur",k:"CEA",d:"Lido 1992, Carrasco, Montevideo, Uruguay"},
+  {n:"C.E.A. Escuela Nº 183 – Carrasco Norte",k:"CEA",d:"Camino Carrasco 5500, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"C.E.A. Escuela Nº 330 – Maroñas",k:"CEA",d:"Camino Maldonado 4500, Maroñas, Montevideo, Uruguay"},
+  {n:"C.E.A. Nº 404 Montevideo",k:"CEA",d:"Carlos Sabat Ercasty 3240, Montevideo, Uruguay"},
+  {n:"Esc. Artes y Artesanías – Dr. P. Figari",k:"Técnica",d:"Nuestra Señora de la Encina 1578, Montevideo, Uruguay"},
+  {n:"Escuela de Hotelería Nº 2",k:"Técnica",d:"Julio César 1422, Montevideo, Uruguay"},
+  {n:"Escuela de Hotelería Nº 3",k:"Técnica",d:"Héctor Gutiérrez Ruiz 1217, Montevideo, Uruguay"},
+  {n:"Escuela Industrias Gráficas",k:"Técnica",d:"Ramón Anador 4100, Buceo, Montevideo, Uruguay"},
+  {n:"Escuela Nº 100 TE",k:"Escuela",d:"Dr. Ovidio Decroly 4610, Malvín, Montevideo, Uruguay"},
+  {n:"Escuela Nº 120 TE",k:"Escuela",d:"Bulevar Artigas 3200, Unión, Montevideo, Uruguay"},
+  {n:"Escuela Nº 130 TE",k:"Escuela",d:"Alberdi 5762, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 131 TC",k:"Escuela",d:"Av. Italia 4800, Malvín, Montevideo, Uruguay"},
+  {n:"Escuela Nº 139 TC",k:"Escuela",d:"Havre 3080, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 140 APRENDER",k:"Escuela",d:"Camino Leandro Gómez 2400, Piedras Blancas, Montevideo, Uruguay"},
+  {n:"Escuela Nº 153 TC",k:"Escuela",d:"Av. Italia 5400, Carrasco, Montevideo, Uruguay"},
+  {n:"Escuela Nº 157 APRENDER",k:"Escuela",d:"Camino Leandro Gómez 2800, Piedras Blancas, Montevideo, Uruguay"},
+  {n:"Escuela Nº 167 TC",k:"Escuela",d:"Comercio 2140, Unión, Montevideo, Uruguay"},
+  {n:"Escuela Nº 17 PR - T.E.",k:"Escuela",d:"Carlos Roxlo 1180, Cordón, Montevideo, Uruguay"},
+  {n:"Escuela Nº 172 TE",k:"Escuela",d:"Caldas 1721, Malvín, Montevideo, Uruguay"},
+  {n:"Escuela Nº 175 TC",k:"Escuela",d:"Lido 1992, Carrasco, Montevideo, Uruguay"},
+  {n:"Escuela Nº 179 APRENDER",k:"Escuela",d:"Camino Maldonado 5200, Bella Italia, Montevideo, Uruguay"},
+  {n:"Escuela Nº 180 UC",k:"Escuela",d:"José Batlle y Ordóñez 5100, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Escuela Nº 181 UC",k:"Escuela",d:"Comercio 3200, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 183 TC",k:"Escuela",d:"Camino Carrasco 5500, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 193 TE",k:"Escuela",d:"Bulevar Batlle 5200, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 201 TC",k:"Escuela",d:"Av. Italia 5020, Carrasco, Montevideo, Uruguay"},
+  {n:"Escuela Nº 206 DI",k:"Escuela",d:"Dr. Ovidio Decroly 4300, Malvín, Montevideo, Uruguay"},
+  {n:"Escuela Nº 207 DI",k:"Escuela",d:"Av. Italia 5200, Carrasco, Montevideo, Uruguay"},
+  {n:"Escuela Nº 230 APRENDER",k:"Escuela",d:"Camino Maldonado 5620, Bella Italia, Montevideo, Uruguay"},
+  {n:"Escuela Nº 238 APRENDER",k:"Escuela",d:"Camino Maldonado 5952, Bella Italia, Montevideo, Uruguay"},
+  {n:"Escuela Nº 239 DI",k:"Escuela",d:"Florida 1275, Ciudad Vieja, Montevideo, Uruguay"},
+  {n:"Escuela Nº 240 DI",k:"Escuela",d:"Av. Italia 5589, Carrasco, Montevideo, Uruguay"},
+  {n:"Escuela Nº 241 DI",k:"Escuela",d:"Pilar 6384, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Escuela Nº 249 APRENDER",k:"Escuela",d:"Camino Maldonado 5400, Bella Italia, Montevideo, Uruguay"},
+  {n:"Escuela Nº 255 TC",k:"Escuela",d:"Hipólito Yrigoyen 3800, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 261 - Colonia Escolar Malvín",k:"Escuela",d:"Rambla de Malvín, Malvín, Montevideo, Uruguay"},
+  {n:"Escuela Nº 262 APRENDER",k:"Escuela",d:"Camino Maldonado 5100, Bella Italia, Montevideo, Uruguay"},
+  {n:"Escuela Nº 267 TC",k:"Escuela",d:"Euskalerría 70, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 268 UC",k:"Escuela",d:"Emilio Castelar 4500, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 277 APRENDER",k:"Escuela",d:"Camino Leandro Gómez 2575, Piedras Blancas, Montevideo, Uruguay"},
+  {n:"Escuela Nº 279 DV",k:"Escuela",d:"Ricardo Palma 3375, Maroñas, Montevideo, Uruguay"},
+  {n:"Escuela Nº 317 TC",k:"Escuela",d:"Iguá 4425, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 338 APRENDER",k:"Escuela",d:"Camino Maldonado 5300, Bella Italia, Montevideo, Uruguay"},
+  {n:"Escuela Nº 35 TC",k:"Escuela",d:"Hipólito Yrigoyen 3340, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 353 APRENDER",k:"Escuela",d:"Camino Maldonado 5800, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Escuela Nº 359 TC",k:"Escuela",d:"Av. Italia 6100, Carrasco, Montevideo, Uruguay"},
+  {n:"Escuela Nº 360 TC",k:"Escuela",d:"Camino Carrasco 5800, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 382 UC",k:"Escuela",d:"Bulevar Batlle 4900, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 4 TC",k:"Escuela",d:"Av. Italia 3030, Buceo, Montevideo, Uruguay"},
+  {n:"Escuela Nº 403",k:"Escuela",d:"Camino Carrasco 6200, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 404",k:"Escuela",d:"Camino Maldonado 6400, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Escuela Nº 405",k:"Escuela",d:"Bulevar Batlle 6000, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Escuela Nº 408 TC",k:"Escuela",d:"Camino Carrasco 6000, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 410 TC",k:"Escuela",d:"Camino Maldonado 6200, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Escuela Nº 44 TC",k:"Escuela",d:"Félix Laborde 2439, Unión, Montevideo, Uruguay"},
+  {n:"Escuela Nº 49 UC",k:"Escuela",d:"Comercio 1840, Unión, Montevideo, Uruguay"},
+  {n:"Escuela Nº 5 UC",k:"Escuela",d:"Acasubi 1435, Unión, Montevideo, Uruguay"},
+  {n:"Escuela Nº 60 TC",k:"Escuela",d:"Solferino 4069, Buceo, Montevideo, Uruguay"},
+  {n:"Escuela Nº 63 TC",k:"Escuela",d:"Camino Carrasco 5116, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Escuela Nº 72 UC",k:"Escuela",d:"Pérez Gomar 4229, Buceo, Montevideo, Uruguay"},
+  {n:"Escuela Nº 8 UC",k:"Escuela",d:"Comercio 1420, Unión, Montevideo, Uruguay"},
+  {n:"Escuela Nº 97 TE",k:"Escuela",d:"Av. Italia 4285, Malvín, Montevideo, Uruguay"},
+  {n:"Escuela Superior de Comunicación Social",k:"Técnica",d:"Guaná 2130, Montevideo, Uruguay"},
+  {n:"Escuela Superior de Informática Buceo",k:"Técnica",d:"General Rivera 3729, Buceo, Montevideo, Uruguay"},
+  {n:"Escuela Técnica Bella Italia",k:"Técnica",d:"Camino Maldonado 5870, Bella Italia, Montevideo, Uruguay"},
+  {n:"Escuela Técnica Cruz de Carrasco – CME",k:"Técnica",d:"Emilio Ravignani 2672, Montevideo, Uruguay"},
+  {n:"Escuela Técnica Flor de Maroñas 1",k:"Técnica",d:"Andrés Latorre 4914, Maroñas, Montevideo, Uruguay"},
+  {n:"Escuela Técnica Malvín Norte",k:"Técnica",d:"Mallorca 4402, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Escuela Técnica Unión",k:"Técnica",d:"Larravide 2612, Unión, Montevideo, Uruguay"},
+  {n:"Escuela Técnica Villa García",k:"Técnica",d:"Camino Maldonado km 16, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 13/48 PR",k:"Escuela",d:"Abacá 2120, La Blanqueada, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 138 TC - 332 APRENDER",k:"Escuela",d:"Camino Maldonado 5768, Piedras Blancas, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 144/187 APRENDER",k:"Escuela",d:"Camino Maldonado 6102, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 160/192 TC-APRENDER",k:"Escuela",d:"Veracierto Larraya 4649, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 173/196 APRENDER",k:"Escuela",d:"Batlle Pacheco 4610, Piedras Blancas, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 182/339 UC",k:"Escuela",d:"Lido 2050, Carrasco, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 219/274 UC",k:"Escuela",d:"Dr. Ovidio Decroly 4971, Malvín, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 227/342 APRENDER",k:"Escuela",d:"Orestes Acquarone 3493, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 3/121 PR",k:"Escuela",d:"Echeverría 588, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 32/83 PR",k:"Escuela",d:"Bulevar Artigas 2550, Parque Batlle, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 38/344 UC",k:"Escuela",d:"20 de Febrero 2522, Unión, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 39/273 UC",k:"Escuela",d:"José Ellauri 603, Punta Carretas, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 51/98 UC",k:"Escuela",d:"Ramón Anador 4882, Buceo, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 59/119 APRENDER",k:"Escuela",d:"Batlle Pacheco 4390, Piedras Blancas, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 64/308 APRENDER",k:"Escuela",d:"Avenida de la Aljaba 1632, Manga, Montevideo, Uruguay"},
+  {n:"Escuelas Nº 81/189 UC",k:"Escuela",d:"Dr. Decroly 4800, Malvín, Montevideo, Uruguay"},
+  {n:"ETRO",k:"Escuela",d:"Bulevar Batlle y Ordóñez 4800, Montevideo, Uruguay"},
+  {n:"Inst. Sup. Polo Educativo Tecnológico – LATU",k:"Técnica",d:"Av. Italia 6201, Montevideo, Uruguay"},
+  {n:"Instituto Superior de Comercio La Blanqueada",k:"Técnica",d:"Cornelio Cantera 2821, La Blanqueada, Montevideo, Uruguay"},
+  {n:"Instituto Tecnológico Informática",k:"Técnica",d:"Mercedes 1131, Montevideo, Uruguay"},
+  {n:"Instituto Tecnológico Superior Buceo",k:"Técnica",d:"General Rivera 3729, Buceo, Montevideo, Uruguay"},
+  {n:"Jardín Nº 214 - MIXTO",k:"Jardín",d:"Hipólito Yrigoyen 3400, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Jardín Nº 216",k:"Jardín",d:"José Herrera y Reissig 712, Parque Rodó, Montevideo, Uruguay"},
+  {n:"Jardín Nº 221",k:"Jardín",d:"Rivera 4282, Buceo, Montevideo, Uruguay"},
+  {n:"Jardín Nº 223",k:"Jardín",d:"Asilo 3254, La Blanqueada, Montevideo, Uruguay"},
+  {n:"Jardín Nº 228 JC",k:"Jardín",d:"Euskalerría 71, Malvín Alto, Montevideo, Uruguay"},
+  {n:"Jardín Nº 243 JC",k:"Jardín",d:"Bulevar Artigas 520, Punta Carretas, Montevideo, Uruguay"},
+  {n:"Jardín Nº 244",k:"Jardín",d:"Dr. E. Estrazulas 1585, Malvín, Montevideo, Uruguay"},
+  {n:"Jardín Nº 247",k:"Jardín",d:"Av. José Belloni 6363, Montevideo, Uruguay"},
+  {n:"Jardín Nº 252",k:"Jardín",d:"Lido 1900, Carrasco, Montevideo, Uruguay"},
+  {n:"Jardín Nº 278",k:"Jardín",d:"Emilio Castelar y Berro, Malvín Alto, Montevideo, Uruguay"},
+  {n:"Jardín Nº 282",k:"Jardín",d:"San Nicolás 1292, Carrasco, Montevideo, Uruguay"},
+  {n:"Jardín Nº 287",k:"Jardín",d:"Camino Carrasco 5200, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Jardín Nº 291",k:"Jardín",d:"Camino Maldonado 5900, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Jardín Nº 300 JC",k:"Jardín",d:"Camino Maldonado 4800, Bella Italia, Montevideo, Uruguay"},
+  {n:"Jardín Nº 305",k:"Jardín",d:"General Rivera 3405, Montevideo, Uruguay"},
+  {n:"Jardín Nº 311",k:"Jardín",d:"Av. Italia 5700, Carrasco, Montevideo, Uruguay"},
+  {n:"Jardín Nº 312",k:"Jardín",d:"Lido 2100, Carrasco, Montevideo, Uruguay"},
+  {n:"Jardín Nº 313 JICI-APRENDER",k:"Jardín",d:"Camino Maldonado 5500, Bella Italia, Montevideo, Uruguay"},
+  {n:"Jardín Nº 314",k:"Jardín",d:"Bulevar Batlle 5100, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Jardín Nº 345",k:"Jardín",d:"Camino Carrasco 6100, Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Jardín Nº 348 APRENDER",k:"Jardín",d:"Ruta 8 km 21, Montevideo, Uruguay"},
+  {n:"Jardín Nº 386",k:"Jardín",d:"Av. Cibils 5878, Montevideo, Uruguay"},
+  {n:"Jardín Nº 390",k:"Jardín",d:"Malinas 3311, Montevideo, Uruguay"},
+  {n:"Jardín Nº 392",k:"Jardín",d:"Camino Maldonado 6100, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Jardín Nº 396",k:"Jardín",d:"Carrasco Norte, Montevideo, Uruguay"},
+  {n:"Jardín Nº 397",k:"Jardín",d:"Camino Maldonado 5700, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Jardín Nº 401",k:"Jardín",d:"Camino Maldonado 6200, Punta de Rieles, Montevideo, Uruguay"},
+  {n:"Jardín Nº 402",k:"Jardín",d:"Camino Palma de Mallorca, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Liceo Nº 10 – Dr. Carlos Vaz Ferreira",k:"Liceo",d:"Mataojo 1862, Malvín, Montevideo, Uruguay"},
+  {n:"Liceo Nº 12 – Congreso de Tres Cruces",k:"Liceo",d:"Av. Américo Ricaldoni 2804, Pocitos, Montevideo, Uruguay"},
+  {n:"Liceo Nº 14 – Treinta y Tres Orientales",k:"Liceo",d:"8 de Octubre 3390, Unión, Montevideo, Uruguay"},
+  {n:"Liceo Nº 15 – Ibiray",k:"Liceo",d:"Av. Arocena 1919, Carrasco, Montevideo, Uruguay"},
+  {n:"Liceo Nº 17 – Francisco Acuña de Figueroa",k:"Liceo",d:"Fernández Crespo 2274, Aguada, Montevideo, Uruguay"},
+  {n:"Liceo Nº 19 – Ansina",k:"Liceo",d:"20 de Febrero 2510, Unión, Montevideo, Uruguay"},
+  {n:"Liceo Nº 2 – Héctor Miranda",k:"Liceo",d:"Prof. Bacigalupi 2244, Maroñas, Montevideo, Uruguay"},
+  {n:"Liceo Nº 20 – Joaquín Torres García",k:"Liceo",d:"Ledo Arroyo Torres, Carrasco, Montevideo, Uruguay"},
+  {n:"Liceo Nº 26 – Líber Falco",k:"Liceo",d:"Dr. Joaquín Requena 3010, Aguada, Montevideo, Uruguay"},
+  {n:"Liceo Nº 27 – Francisco Antonio Maciel",k:"Liceo",d:"18 de Julio 2205, Cordón, Montevideo, Uruguay"},
+  {n:"Liceo Nº 28 – Purificación",k:"Liceo",d:"Bulevar España 2772, Pocitos, Montevideo, Uruguay"},
+  {n:"Liceo Nº 3 – Dámaso Antonio Larrañaga",k:"Liceo",d:"Jaime Cibils 2878, La Blanqueada, Montevideo, Uruguay"},
+  {n:"Liceo Nº 31 – Dr. Luis Alberto De Herrera",k:"Liceo",d:"18 de Diciembre 1600, Malvín, Montevideo, Uruguay"},
+  {n:"Liceo Nº 32 – Guayabo",k:"Liceo",d:"Carlos Roxlo 1611, Palermo, Montevideo, Uruguay"},
+  {n:"Liceo Nº 33 – Bernardina Fragoso De Rivera",k:"Liceo",d:"Ana María Rubens 2324, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Liceo Nº 34 – Rafaela Villagrán De Artigas",k:"Liceo",d:"18 de Julio 2205, Cordón, Montevideo, Uruguay"},
+  {n:"Liceo Nº 4 – Juan Zorrilla de San Martín",k:"Liceo",d:"Durazno 2116, Cordón, Montevideo, Uruguay"},
+  {n:"Liceo Nº 42 – José Pedro Cardozo",k:"Liceo",d:"Euskalerría 70, Malvín Norte, Montevideo, Uruguay"},
+  {n:"Liceo Nº 45 – Víctor Bersanelli",k:"Liceo",d:"Camino Maldonado 5890, Bella Italia, Montevideo, Uruguay"},
+  {n:"Liceo Nº 49 – Maestro Virgilio Eduardo Scarabelli",k:"Liceo",d:"Leandro Gómez 7373, Manga, Montevideo, Uruguay"},
+  {n:"Liceo Nº 5 – José Pedro Varela",k:"Liceo",d:"Cabo Polonio 2107, Palermo, Montevideo, Uruguay"},
+  {n:"Liceo Nº 55 – Luis Hierro Gambardella",k:"Liceo",d:"Asilo 3254, La Blanqueada, Montevideo, Uruguay"},
+  {n:"Liceo Nº 58 – Mario Benedetti",k:"Liceo",d:"Camino Maldonado 5870, Bella Italia, Montevideo, Uruguay"},
+  {n:"Liceo Nº 67",k:"Liceo",d:"Nuevo Mendoza, Montevideo, Uruguay"},
+  {n:"Liceo Nº 68",k:"Liceo",d:"Ferrer Serra 2011, Cordón, Montevideo, Uruguay"},
+  {n:"Liceo Nº 7 – Joaquín Suárez",k:"Liceo",d:"Pedro Francisco Berro 773, Pocitos, Montevideo, Uruguay"},
+  {n:"Liceo Nº 71",k:"Liceo",d:"Pablo Zufriategy 972, Paso Molino, Montevideo, Uruguay"},
+  {n:"Liceo Nº 76",k:"Liceo",d:"Pasaje Salguero 4345, Unión, Montevideo, Uruguay"},
+  {n:"Liceo Nº 77",k:"Liceo",d:"Campillos 3660, Manga, Montevideo, Uruguay"},
+];
+
+// CENTERS will be populated after geocoding
+let CENTERS = [];
+const GEOCACHE_KEY = 'mvdeste_geocache_v3';
+
+const TYPE_COLORS_MAP={CEA:"#1B2A6B",Técnica:"#C2185B",Escuela:"#29ABE2",Jardín:"#4CAF50",Liceo:"#F7941D"};
+const TYPES_ORDER=["all","CEA","Técnica","Escuela","Jardín","Liceo"];
+let activeType="all", leafMap=null, leafMarkers=[];
+
+function getTypeColor(t){ return TYPE_COLORS_MAP[t]||"#6B7280"; }
+function getTypeLabel(t){ return t==="all"?"Todos":t; }
+
+function renderFilters(){
+  const types=["all",...[...new Set(CENTERS_RAW.map(c=>c.k))]];
+  document.getElementById('mapFilters').innerHTML = types.map(t=>`
+    <button class="filter-btn" id="ft_${t.replace(/[^a-z]/gi,'_')}" onclick="setType('${t}')"
+      style="background:${activeType===t?getTypeColor(t):'#F3F4F6'};color:${activeType===t?'#fff':'#6B7280'};border-color:${getTypeColor(t)}22;">
+      ${getTypeLabel(t)}
+    </button>`).join('');
+}
+
+function setType(t){
+  activeType=t;
+  document.querySelectorAll('.filter-btn').forEach(b=>{
+    const bt=b.textContent.trim();
+    const key=bt==='Todos'?'all':bt;
+    b.style.background=key===t?getTypeColor(key):'#F3F4F6';
+    b.style.color=key===t?'#fff':'#6B7280';
+  });
+  updateMapMarkers();
+  renderCentersList();
+}
+
+function getFiltered(){
+  const q=document.getElementById('mapSearch').value.toLowerCase();
+  return CENTERS.filter(c=>{
+    const ms=c.n.toLowerCase().includes(q)||c.d.toLowerCase().includes(q);
+    const mt=activeType==="all"||c.k===activeType;
+    return ms&&mt;
+  });
+}
+
+function filterCenters(){ updateMapMarkers(); renderCentersList(); }
+
+function updateMapMarkers(){
+  if(!leafMap) return;
+  leafMarkers.forEach(m=>leafMap.removeLayer(m));
+  leafMarkers=[];
+  const filtered=getFiltered();
+  document.getElementById('mapCount').textContent=`${filtered.length} centro${filtered.length!==1?'s':''} encontrado${filtered.length!==1?'s':''}`;
+  filtered.forEach(c=>{
+    const color=getTypeColor(c.k);
+    const icon=L.divIcon({className:'',html:`<div style="background:${color};width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:13px;border:2.5px solid white;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;">📍</div>`,iconSize:[30,30],iconAnchor:[15,15]});
+    const m=L.marker([c.lat,c.lon],{icon}).addTo(leafMap);
+    m.bindPopup(`<div style="font-family:sans-serif;min-width:200px;max-width:260px;"><strong style="color:${color};font-size:13px;display:block;margin-bottom:4px;">${c.n}</strong><span style="display:inline-block;background:${color}18;color:${color};font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 6px;border-radius:4px;margin-bottom:6px;">${c.k}</span><br><small style="color:#555;">${c.d.replace(', Uruguay','')}</small></div>`);
+    leafMarkers.push(m);
+  });
+  if(leafMarkers.length>1){ const g=L.featureGroup(leafMarkers); leafMap.fitBounds(g.getBounds().pad(.08)); }
+}
+
+function renderCentersList(){
+  const filtered=getFiltered();
+  const el=document.getElementById('centersList');
+  if(!filtered.length){ el.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:3rem;color:#9CA3AF;"><p style="font-family:'Montserrat',sans-serif;font-weight:700;">No se encontraron centros</p></div>`; return; }
+  el.innerHTML=filtered.map(c=>`
+    <div class="center-card" style="border-left-color:${getTypeColor(c.k)}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${getTypeColor(c.k)}" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;margin-top:2px;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <div class="center-card-body" style="min-width:0;">
+        <h4 title="${c.n}">${c.n}</h4>
+        <div class="center-badge" style="color:${getTypeColor(c.k)}">${c.k}</div>
+        <div class="center-addr">${c.d.replace(', Uruguay','')}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ─── GEOCODING ───
+async function geocodeAll(){
+  // Try loading from localStorage cache first
+  let cache = {};
+  try { cache = JSON.parse(localStorage.getItem(GEOCACHE_KEY)||'{}'); } catch(e){}
+
+  const statusEl = document.getElementById('mapStatus');
+  const toGeocode = CENTERS_RAW.filter(c => !cache[c.n]);
+  
+  if(toGeocode.length > 0){
+    statusEl.style.display='block';
+    statusEl.textContent=`Cargando ubicaciones... 0 / ${CENTERS_RAW.length}`;
+  }
+
+  let done = 0;
+  // Load cached ones immediately
+  CENTERS_RAW.forEach(c => {
+    if(cache[c.n]){
+      CENTERS.push({...c, lat:cache[c.n][0], lon:cache[c.n][1]});
+      done++;
+    }
+  });
+
+  // Geocode missing ones in batches of 3 with delay
+  for(let i=0;i<toGeocode.length;i++){
+    const c = toGeocode[i];
+    try {
+      const url=`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(c.d)}&format=json&limit=1&countrycodes=uy`;
+      const r = await fetch(url, {headers:{'Accept-Language':'es','User-Agent':'ComisionDescentralizadaMvdEste/1.0'}});
+      const data = await r.json();
+      if(data && data.length){
+        const lat=parseFloat(data[0].lat), lon=parseFloat(data[0].lon);
+        cache[c.n]=[lat,lon];
+        CENTERS.push({...c,lat,lon});
+      } else {
+        // Fallback: rough center of Montevideo
+        CENTERS.push({...c,lat:-34.9011+Math.random()*0.02-0.01,lon:-56.1645+Math.random()*0.02-0.01});
+      }
+    } catch(e){
+      CENTERS.push({...c,lat:-34.9011,lon:-56.1645});
+    }
+    done++;
+    statusEl.textContent=`Cargando ubicaciones... ${done} / ${CENTERS_RAW.length}`;
+    // Sort to keep original order
+    updateMapMarkers();
+    renderCentersList();
+    // Nominatim rate limit: 1 req/sec
+    if(i < toGeocode.length-1) await new Promise(res=>setTimeout(res,1100));
+  }
+
+  // Save cache
+  try { localStorage.setItem(GEOCACHE_KEY, JSON.stringify(cache)); } catch(e){}
+  
+  statusEl.style.display='none';
+  updateMapMarkers();
+  renderCentersList();
+}
+
+// Init map
+function initMap(){
+  if(typeof L==='undefined') return;
+  leafMap=L.map('map').setView([-34.88,-56.13],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://openstreetmap.org">OpenStreetMap</a>',maxZoom:19}).addTo(leafMap);
+  renderFilters();
+  geocodeAll();
+}
+
+if(typeof L!=='undefined'){
+  initMap();
+} else {
+  window.addEventListener('load', initMap);
+}
+</script>
+</body>
+</html>
